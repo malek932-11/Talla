@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>طلعة الخميس</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#141B2E;
+    --night-deep:#0D1220;
+    --amber:#E8A33D;
+    --coral:#E8607A;
+    --teal:#2C8577;
+    --cream:#F0EDE4;
+    --line:rgba(240,237,228,0.14);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Tajawal', sans-serif;
+    background: radial-gradient(circle at 20% 0%, #1D2740 0%, var(--night) 45%, var(--night-deep) 100%);
+    color:var(--cream);
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+  canvas#fx{position:fixed; inset:0; z-index:0; pointer-events:none;}
+  .glow-orb{
+    position:fixed; border-radius:50%; filter:blur(60px); pointer-events:none; z-index:0;
+    opacity:.35; transition:transform .6s ease-out;
+  }
+  .orb1{width:280px; height:280px; background:var(--coral); top:-60px; right:-60px;}
+  .orb2{width:320px; height:320px; background:var(--teal); bottom:-80px; left:-80px;}
+  .orb3{width:220px; height:220px; background:var(--amber); top:40%; left:50%;}
+
+  .wrap{position:relative; z-index:1; max-width:640px; margin:0 auto; padding:32px 22px 60px;}
+
+  /* ---- GATE ---- */
+  .gate{min-height:90vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:26px;}
+  .eyebrow{
+    font-family:'Cairo', sans-serif; font-weight:700; letter-spacing:.08em;
+    color:var(--amber); font-size:13px; text-transform:uppercase;
+    animation: fadeDown .6s ease both;
+  }
+  .gate h1{
+    font-family:'Cairo', sans-serif; font-weight:900; font-size:44px; line-height:1.15;
+    background:linear-gradient(90deg, var(--cream), var(--amber), var(--coral), var(--cream));
+    background-size:300% 100%;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation: fadeUp .7s ease .1s both, shine 6s linear infinite;
+  }
+  @keyframes shine{ 0%{background-position:0% 50%;} 100%{background-position:300% 50%;} }
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:translateY(0);} }
+  @keyframes fadeDown{ from{opacity:0; transform:translateY(-10px);} to{opacity:1; transform:translateY(0);} }
+  .gate p.sub{color:rgba(240,237,228,.7); font-size:16px; max-width:420px; animation: fadeUp .7s ease .22s both;}
+  .btn-row{display:flex; gap:14px; margin-top:10px; flex-wrap:wrap; justify-content:center; animation: fadeUp .7s ease .32s both;}
+  .btn{
+    font-family:'Cairo', sans-serif; font-weight:700; font-size:16px;
+    padding:14px 28px; border-radius:999px; border:none; cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease; position:relative; overflow:hidden;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn-yes{background:linear-gradient(90deg, var(--amber), var(--coral)); color:var(--night-deep); box-shadow:0 8px 24px rgba(232,163,61,.25); animation:pulseGlow 2.6s ease-in-out infinite;}
+  .btn-yes:hover{box-shadow:0 10px 30px rgba(232,163,61,.5);}
+  @keyframes pulseGlow{
+    0%,100%{box-shadow:0 8px 24px rgba(232,163,61,.25);}
+    50%{box-shadow:0 8px 34px rgba(232,163,61,.55);}
+  }
+  .btn-no{background:transparent; color:var(--cream); border:1px solid var(--line);}
+  .btn-no:hover{border-color:var(--cream);}
+
+  /* ---- REGISTER / CARD ---- */
+  .card{
+    background:rgba(240,237,228,.05);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:28px 24px;
+    backdrop-filter:blur(10px);
+    animation: fadeUp .5s ease both;
+  }
+  .card h2{font-family:'Cairo', sans-serif; font-size:24px; font-weight:800; margin-bottom:6px;}
+  .card p{color:rgba(240,237,228,.65); font-size:14px; margin-bottom:18px;}
+  input[type=text]{
+    width:100%; padding:14px 16px; border-radius:12px; border:1px solid var(--line);
+    background:rgba(20,27,46,.6); color:var(--cream); font-family:'Tajawal'; font-size:15px;
+    outline:none; margin-bottom:14px; transition:border-color .2s, box-shadow .2s;
+  }
+  input[type=text]:focus{border-color:var(--amber); box-shadow:0 0 0 3px rgba(232,163,61,.15);}
+  .full{width:100%;}
+  .msg{font-size:14px; margin-top:10px; min-height:18px;}
+  .msg.ok{color:var(--teal);}
+  .msg.err{color:var(--coral); animation:shake .35s ease;}
+  @keyframes shake{
+    0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);}
+  }
+
+  /* ---- MAIN / TIMELINE ---- */
+  .main-in{animation: fadeUp .5s ease both;}
+  .section-title{
+    font-family:'Cairo', sans-serif; font-weight:800; font-size:22px;
+    margin:38px 0 6px; display:flex; align-items:center; gap:10px;
+  }
+  .section-title .dot{width:8px; height:8px; border-radius:50%; background:var(--amber); box-shadow:0 0 10px var(--amber);}
+  .meta-row{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px;}
+  .chip{
+    font-family:'Cairo'; font-size:13px; font-weight:700;
+    padding:8px 14px; border-radius:999px; background:rgba(44,133,119,.18);
+    color:var(--teal); border:1px solid rgba(44,133,119,.35);
+  }
+  .chip.amber{background:rgba(232,163,61,.15); color:var(--amber); border-color:rgba(232,163,61,.35);}
+
+  .timeline{position:relative; padding-inline-start:26px; margin-top:18px;}
+  .timeline::before{
+    content:''; position:absolute; inset-inline-start:6px; top:6px; bottom:6px;
+    width:2px; background:linear-gradient(var(--amber), var(--coral), var(--teal));
+    opacity:.5;
+  }
+  .comet{
+    position:absolute; inset-inline-start:2px; width:10px; height:10px; border-radius:50%;
+    background:var(--amber); box-shadow:0 0 14px 4px rgba(232,163,61,.7);
+    animation: travel 5s ease-in-out infinite;
+  }
+  @keyframes travel{
+    0%{top:0%; opacity:0;}
+    8%{opacity:1;}
+    92%{opacity:1;}
+    100%{top:100%; opacity:0;}
+  }
+  .stop{position:relative; padding-bottom:26px; opacity:0; animation: fadeIn .5s ease forwards;}
+  .stop:last-child{padding-bottom:0;}
+  @keyframes fadeIn{ to{opacity:1;} }
+  .stop::before{
+    content:attr(data-n); position:absolute; inset-inline-start:-26px; top:0;
+    width:24px; height:24px; border-radius:50%;
+    background:var(--night); border:2px solid var(--amber); color:var(--amber);
+    font-family:'Cairo'; font-weight:800; font-size:12px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 0 0 rgba(232,163,61,.5);
+    animation: ringPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes ringPulse{
+    0%{box-shadow:0 0 0 0 rgba(232,163,61,.45);}
+    70%{box-shadow:0 0 0 8px rgba(232,163,61,0);}
+    100%{box-shadow:0 0 0 0 rgba(232,163,61,0);}
+  }
+  .stop h3{font-family:'Cairo'; font-size:17px; font-weight:700; margin-bottom:3px;}
+  .stop p{color:rgba(240,237,228,.6); font-size:13.5px;}
+  .stop:active h3, .stop:hover h3{color:var(--amber); transition:color .2s;}
+
+  /* ---- ADMIN ---- */
+  .admin-toggle{
+    margin-top:44px; text-align:center; font-size:12.5px; color:rgba(240,237,228,.35);
+    cursor:pointer; user-select:none; transition:color .2s;
+  }
+  .admin-toggle:hover{color:rgba(240,237,228,.65);}
+  .admin-list{margin-top:14px; display:flex; flex-direction:column; gap:8px;}
+  .admin-item{
+    display:flex; justify-content:space-between; align-items:center;
+    background:rgba(20,27,46,.5); border:1px solid var(--line); border-radius:10px;
+    padding:10px 14px; font-size:14px; animation: fadeIn .3s ease forwards;
+  }
+  .admin-item button{
+    background:none; border:none; color:var(--coral); cursor:pointer; font-family:'Tajawal'; font-size:13px;
+  }
+  .empty{color:rgba(240,237,228,.4); font-size:13px; text-align:center; padding:14px 0;}
+  .badge-count{
+    display:inline-block; background:linear-gradient(90deg,var(--amber),var(--coral));
+    color:var(--night-deep); font-family:'Cairo'; font-weight:800; font-size:13px;
+    padding:3px 12px; border-radius:999px; margin-inline-start:6px;
+  }
+  .storage-note{font-size:11.5px; color:rgba(240,237,228,.35); margin-top:10px;}
+
+  .footer-note{margin-top:34px; text-align:center; font-size:12px; color:rgba(240,237,228,.3);}
+
+  /* ---- MODAL (replaces prompt/alert which get blocked in sandboxed views) ---- */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(10,13,24,.72); backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center; z-index:50;
+    animation: fadeIn .2s ease forwards; padding:20px;
+  }
+  .modal-box{
+    background:linear-gradient(160deg, #1B2440, #10152A);
+    border:1px solid var(--line); border-radius:18px; padding:26px 22px;
+    width:100%; max-width:340px; text-align:center;
+    animation: popIn .25s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  @keyframes popIn{ from{opacity:0; transform:scale(.85);} to{opacity:1; transform:scale(1);} }
+  .modal-box h3{font-family:'Cairo'; font-weight:800; font-size:19px; margin-bottom:14px;}
+  .modal-box input{
+    width:100%; text-align:center; letter-spacing:.3em; font-family:'Cairo'; font-weight:700; font-size:20px;
+    padding:12px; border-radius:12px; border:1px solid var(--line); background:rgba(20,27,46,.7);
+    color:var(--cream); outline:none; margin-bottom:14px;
+  }
+  .modal-box input:focus{border-color:var(--amber);}
+  .modal-actions{display:flex; gap:10px; justify-content:center;}
+  .modal-box .btn{padding:11px 22px; font-size:14px;}
+  .modal-err{color:var(--coral); font-size:13px; min-height:16px; margin-bottom:8px;}
+
+  /* confetti */
+  .confetti-piece{
+    position:fixed; top:-10px; width:8px; height:14px; z-index:60; pointer-events:none;
+    animation-name: confettiFall; animation-timing-function: linear; animation-fill-mode: forwards;
+  }
+  @keyframes confettiFall{
+    to{ transform:translateY(110vh) rotate(720deg); opacity:.9; }
+  }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="glow-orb orb1"></div>
+<div class="glow-orb orb2"></div>
+<div class="glow-orb orb3"></div>
+<div class="wrap" id="app"></div>
+
+<script>
+/* ---------------- Starfield / shooting stars canvas ---------------- */
+const canvas = document.getElementById('fx');
+const ctx = canvas.getContext('2d');
+let W, H, stars = [], shooters = [];
+function resize(){ W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+function initStars(){
+  stars = [];
+  const count = Math.floor((W*H)/9000);
+  for(let i=0;i<count;i++){
+    stars.push({
+      x: Math.random()*W, y: Math.random()*H,
+      r: Math.random()*1.4+0.3,
+      baseA: Math.random()*0.5+0.25,
+      phase: Math.random()*Math.PI*2,
+      speed: Math.random()*0.02+0.01
+    });
+  }
+}
+initStars();
+window.addEventListener('resize', initStars);
+
+function maybeSpawnShooter(){
+  if(Math.random() < 0.006){
+    shooters.push({
+      x: Math.random()*W*0.6 + W*0.2,
+      y: -10,
+      vx: -3.5 - Math.random()*2,
+      vy: 3.5 + Math.random()*2,
+      life: 0, maxLife: 40
+    });
+  }
+}
+
+function tick(t){
+  ctx.clearRect(0,0,W,H);
+  for(const s of stars){
+    const a = s.baseA + Math.sin(t*0.001*s.speed*10 + s.phase)*0.25;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(240,237,228,${Math.max(0,a)})`;
+    ctx.fill();
+  }
+  maybeSpawnShooter();
+  shooters.forEach(sh=>{
+    sh.x += sh.vx; sh.y += sh.vy; sh.life++;
+    const alpha = 1 - sh.life/sh.maxLife;
+    if(alpha > 0){
+      const grad = ctx.createLinearGradient(sh.x, sh.y, sh.x - sh.vx*6, sh.y - sh.vy*6);
+      grad.addColorStop(0, `rgba(232,163,61,${alpha})`);
+      grad.addColorStop(1, `rgba(232,163,61,0)`);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sh.x, sh.y);
+      ctx.lineTo(sh.x - sh.vx*6, sh.y - sh.vy*6);
+      ctx.stroke();
+    }
+  });
+  shooters = shooters.filter(sh => sh.life < sh.maxLife && sh.y < H+20);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* subtle parallax on orbs via device/mouse move */
+function parallax(nx, ny){
+  document.querySelector('.orb1').style.transform = `translate(${nx*18}px, ${ny*18}px)`;
+  document.querySelector('.orb2').style.transform = `translate(${-nx*18}px, ${-ny*18}px)`;
+  document.querySelector('.orb3').style.transform = `translate(${nx*26}px, ${ny*26}px)`;
+}
+window.addEventListener('mousemove', e=>{
+  parallax((e.clientX/W - .5), (e.clientY/H - .5));
+});
+window.addEventListener('deviceorientation', e=>{
+  if(e.gamma == null) return;
+  parallax((e.gamma/45), (e.beta-45)/90);
+});
+
+/* confetti burst */
+function burstConfetti(){
+  const colors = ['#E8A33D','#E8607A','#2C8577','#F0EDE4'];
+  for(let i=0;i<50;i++){
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random()*100 + 'vw';
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDuration = (2 + Math.random()*1.5) + 's';
+    el.style.borderRadius = Math.random()>0.5 ? '50%' : '2px';
+    document.body.appendChild(el);
+    setTimeout(()=> el.remove(), 3800);
+  }
+}
+
+/* ---------------- App state ---------------- */
+const MANTLE_NS = "malek-talaa-hassan-q7v3";
+const MANTLE_PATH = "attendees";
+const MANTLE_URL = `https://mantledb.sh/v2/${MANTLE_NS}/${MANTLE_PATH}`;
+const ADMIN_CODE = "5507";
+
+const app = document.getElementById('app');
+let view = 'gate';
+let adminUnlocked = false;
+let attendees = [];
+let storageWorking = true;
+
+async function loadAttendees(){
+  try{
+    const res = await fetch(MANTLE_URL);
+    if(res.status === 404){ attendees = []; storageWorking = true; return; }
+    if(!res.ok) throw new Error('bad status ' + res.status);
+    const data = await res.json();
+    attendees = Array.isArray(data.list) ? data.list : [];
+    storageWorking = true;
+  }catch(e){
+    console.error('storage error', e);
+    storageWorking = false;
+  }
+}
+async function saveAttendees(){
+  try{
+    const res = await fetch(MANTLE_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({list: attendees})
+    });
+    storageWorking = res.ok;
+  }catch(e){
+    console.error('storage error', e);
+    storageWorking = false;
+  }
+}
+
+function render(){
+  if(view === 'gate') renderGate();
+  else if(view === 'register') renderRegister();
+  else if(view === 'confirmed') renderConfirmed();
+  else if(view === 'declined') renderDeclined();
+  else if(view === 'main') renderMain();
+}
+
+function renderGate(){
+  app.innerHTML = `
+    <div class="gate">
+      <div class="eyebrow">طلعة الخميس</div>
+      <h1>مسير الليلة جاهز 🌙</h1>
+      <p class="sub">البيت ← مدينة الحسن ← درينك ← مطعم ← أربيلا مول / Gaming<br>من الساعة 5 لـ 11:30، والفرد بياخد 7-8 دنانير</p>
+      <div class="btn-row">
+        <button class="btn btn-yes" id="yesBtn">أكيد جاي 🔥</button>
+        <button class="btn btn-no" id="noBtn">هالمرة لأ</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('yesBtn').onclick = ()=>{ view='register'; render(); };
+  document.getElementById('noBtn').onclick = ()=>{ view='declined'; render(); };
+}
+
+function renderDeclined(){
+  app.innerHTML = `
+    <div class="gate">
+      <div class="eyebrow">يا خسارة</div>
+      <h1>ولا يهمك 🤍</h1>
+      <p class="sub">طلعة جاية إن شاء الله، خلك جاهز للمرة الجاية</p>
+      <div class="btn-row">
+        <button class="btn btn-no" id="backBtn">رجعني عالبداية</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('backBtn').onclick = ()=>{ view='gate'; render(); };
+}
+
+function renderRegister(){
+  app.innerHTML = `
+    <div class="gate" style="min-height:80vh;">
+      <div class="card" style="width:100%; max-width:400px; text-align:right;">
+        <h2>يلا سجل اسمك ✍️</h2>
+        <p>بس عشان نعرف كم واحد جاي ونظبط الحسبة</p>
+        <input type="text" id="nameInput" placeholder="اسمك هون..." />
+        <button class="btn btn-yes full" id="submitBtn">أكد تسجيلي</button>
+        <div class="msg" id="regMsg"></div>
+      </div>
+    </div>
+  `;
+  const input = document.getElementById('nameInput');
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('submitBtn').click(); });
+  document.getElementById('submitBtn').onclick = async ()=>{
+    const val = input.value.trim();
+    const msg = document.getElementById('regMsg');
+    if(!val){ msg.textContent='اكتب اسمك الأول 🙂'; msg.className='msg err'; return; }
+    msg.textContent='جاري التسجيل...'; msg.className='msg';
+    await loadAttendees();
+    attendees.push({name: val, ts: Date.now()});
+    await saveAttendees();
+    view='confirmed'; render();
+    burstConfetti();
+  };
+}
+
+function renderConfirmed(){
+  app.innerHTML = `
+    <div class="gate">
+      <div class="eyebrow">تم التسجيل ✅</div>
+      <h1>ثبتنا مكانك بالطلعة</h1>
+      <p class="sub">نشوفك الساعة 5، جهز فلوسك (7-8 دنانير) وخلك عالموعد</p>
+      <div class="btn-row">
+        <button class="btn btn-yes" id="seePlanBtn">شوف المسير كامل</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('seePlanBtn').onclick = ()=>{ view='main'; render(); };
+}
+
+const stops = [
+  {title:'البيت', desc:'نقطة الانطلاق، كل واحد يطلع من بيته'},
+  {title:'مدينة الحسن', desc:'أول محطة، نتجمع ونبدأ السهرة'},
+  {title:'درينك داخل مدينة الحسن', desc:'قعدة ومشروب قبل ما نكمل'},
+  {title:'مطعم', desc:'أكلة سوا قبل آخر محطة'},
+  {title:'أربيلا مول أو Gaming', desc:'ختام السهرة، حسب مزاج الجماعة'},
+];
+
+function renderMain(){
+  app.innerHTML = `
+    <div class="main-in" style="padding-top:20px;">
+      <div class="eyebrow">مسير الليلة</div>
+      <h1 style="font-family:'Cairo'; font-weight:900; font-size:32px; margin:8px 0 18px;">وين رايحين الليلة؟</h1>
+
+      <div class="meta-row">
+        <span class="chip amber">⏰ من 5:00 لـ 11:30</span>
+        <span class="chip">💰 7-8 دينار للفرد</span>
+      </div>
+
+      <div class="section-title"><span class="dot"></span> المحطات</div>
+      <div class="timeline">
+        <div class="comet"></div>
+        ${stops.map((s,i)=>`
+          <div class="stop" data-n="${i+1}" style="animation-delay:${i*0.12}s">
+            <h3>${s.title}</h3>
+            <p>${s.desc}</p>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="admin-toggle" id="adminToggle">دخول الأدمن</div>
+      <div id="adminPanel"></div>
+
+      <div class="footer-note">استمتعوا بالسهرة 🌙</div>
+    </div>
+  `;
+
+  document.getElementById('adminToggle').onclick = ()=>{
+    if(adminUnlocked){ toggleAdminPanel(); return; }
+    openAdminModal();
+  };
+}
+
+function openAdminModal(){
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.innerHTML = `
+    <div class="modal-box">
+      <h3>🔐 دخول الأدمن</h3>
+      <input type="text" inputmode="numeric" maxlength="6" id="adminCodeInput" placeholder="●●●●" />
+      <div class="modal-err" id="adminErr"></div>
+      <div class="modal-actions">
+        <button class="btn btn-yes" id="adminOkBtn">دخول</button>
+        <button class="btn btn-no" id="adminCancelBtn">إلغاء</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+  const codeInput = document.getElementById('adminCodeInput');
+  codeInput.focus();
+
+  const closeModal = ()=> backdrop.remove();
+
+  document.getElementById('adminCancelBtn').onclick = closeModal;
+  backdrop.addEventListener('click', e=>{ if(e.target === backdrop) closeModal(); });
+
+  const trySubmit = async ()=>{
+    const val = codeInput.value.trim();
+    const err = document.getElementById('adminErr');
+    if(val === ADMIN_CODE){
+      adminUnlocked = true;
+      closeModal();
+      await loadAttendees();
+      renderAdminPanel();
+    } else {
+      err.textContent = 'الرمز غلط، جرب كمان مرة ❌';
+      codeInput.value = '';
+      codeInput.focus();
+    }
+  };
+  document.getElementById('adminOkBtn').onclick = trySubmit;
+  codeInput.addEventListener('keydown', e=>{ if(e.key==='Enter') trySubmit(); });
+}
+
+async function toggleAdminPanel(){
+  const panel = document.getElementById('adminPanel');
+  if(panel.dataset.open === '1'){
+    panel.innerHTML = '';
+    panel.dataset.open = '0';
+  } else {
+    await loadAttendees();
+    renderAdminPanel();
+  }
+}
+
+function renderAdminPanel(){
+  const panel = document.getElementById('adminPanel');
+  panel.dataset.open = '1';
+  panel.innerHTML = `
+    <div class="card" style="margin-top:16px;">
+      <h2>لوحة الأدمن <span class="badge-count">${attendees.length}</span></h2>
+      <p>الأسامي اللي سجلت للطلعة</p>
+      <div class="admin-list" id="adminList"></div>
+      <button class="btn btn-no full" id="refreshBtn" style="margin-top:14px;">🔄 حدّث القائمة</button>
+      ${storageWorking ? '' : `<div class="storage-note">⚠️ صار عطل بالاتصال، هاي آخر نسخة عندي محليًا</div>`}
+    </div>
+  `;
+  const list = document.getElementById('adminList');
+  if(attendees.length === 0){
+    list.innerHTML = `<div class="empty">ولا حدا سجل لهسا</div>`;
+  } else {
+    list.innerHTML = attendees.map((a, idx)=>`
+      <div class="admin-item" style="animation-delay:${idx*0.05}s">
+        <span>${escapeHtml(a.name)}</span>
+        <button data-idx="${idx}">حذف</button>
+      </div>
+    `).join('');
+    list.querySelectorAll('button').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const idx = parseInt(btn.dataset.idx);
+        attendees.splice(idx,1);
+        await saveAttendees();
+        renderAdminPanel();
+      };
+    });
+  }
+  const refreshBtn = document.getElementById('refreshBtn');
+  if(refreshBtn){
+    refreshBtn.onclick = async ()=>{
+      refreshBtn.textContent = '...جاري التحديث';
+      await loadAttendees();
+      renderAdminPanel();
+    };
+  }
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+render();
+</script>
+</body>
+</html>
